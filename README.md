@@ -4,7 +4,7 @@
 
 **Built by Godly Alfred (A-E ORLA Automations) for the Claude Builders Club at Miva Open University** · Climate and sustainability · n8n + Claude
 
-▶ **Watch the 3-minute video:** VIDEO_LINK
+▶ **Watch the 3-minute video:** https://youtu.be/3wf39U86PPs
 
 FLOOD-BOT turns free river and rainfall forecasts into alerts for one community at a time, in Pidgin, Hausa, Igbo, Yoruba and English. Each alert says what to do now, names a local landmark and gives the nearest safe point. Fixed rules decide the alert level, Claude writes the message, and a human approves every alert before it reaches any basic phone by SMS. Community leaders get a town-crier script, and replies from residents are translated and sorted so that urgent calls for help reach responders first. Replayed against the 2022 floods, it would have given lower-Niger communities about **30 days' warning** before the peak.
 
