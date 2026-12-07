@@ -1,0 +1,156 @@
+{
+  "name": "Flood alerts: SMS replies",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "flood-replies",
+        "options": {}
+      },
+      "name": "Incoming SMS",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "fd377ac0-76aa-4d99-8df8-77db49e4925f",
+      "webhookId": "7787095a-f9cd-40ea-b72c-51b6b077814e"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns an incoming SMS (posted by Africa's Talking) into a Claude triage request. Runs once for each item.\nconst COORDINATOR_CHAT_ID = 'YOUR_TELEGRAM_CHAT_ID'; // EDIT ME\n\nconst b = $json.body || {};\nconst SYSTEM = \"You sort SMS replies sent to a Nigerian community flood-alert line, so a human coordinator can see the most urgent ones first. Messages may be in Nigerian Pidgin, Hausa, Igbo, Yoruba, English or a mix, often with spelling mistakes and abbreviations.\\n\\nUrgency:\\n- high: people are in danger now. Someone is trapped, water is inside homes and rising, someone is missing, or sick, elderly or disabled people cannot move.\\n- medium: water is rising, roads are flooded, or farms are under water.\\n- low: people have moved to safety, are saying thanks, asking a question, or reporting a false alarm.\\n\\nUse only what the message says. If it is unclear, choose category \\\"other\\\" with urgency \\\"medium\\\", because a human will read it anyway. place_mentioned is any street, landmark or village named in the message, or \\\"\\\" if none. english_translation is a faithful English translation of the message.\";\nconst SCHEMA = {\n  type: 'object',\n  properties: {\n    category: {\n      type: 'string',\n      enum: ['need_help_now', 'water_inside_homes', 'water_rising', 'moved_to_safety', 'question', 'false_alarm', 'other'],\n    },\n    urgency: { type: 'string', enum: ['high', 'medium', 'low'] },\n    place_mentioned: { type: 'string' },\n    english_translation: { type: 'string' },\n  },\n  required: ['category', 'urgency', 'place_mentioned', 'english_translation'],\n  additionalProperties: false,\n};\n\nreturn {\n  json: {\n    from: b.from || 'unknown',\n    text: b.text || '',\n    received: b.date || new Date().toISOString(),\n    coordinator_chat_id: COORDINATOR_CHAT_ID,\n    claude_request: {\n      model: 'claude-opus-5-5',\n      max_tokens: 2000,\n      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },\n      fallbacks: 'default',\n      system: SYSTEM,\n      messages: [{ role: 'user', content: 'SMS received:\\n' + (b.text || '') }],\n    },\n  },\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "name": "Build triage request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "ebc76046-a93e-4673-84f8-99d24aa0e4fb"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2026-10-21"
+            },
+            {
+              "name": "anthropic-beta",
+              "value": "server-side-fallback-2026-07-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.claude_request) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "name": "Claude: triage reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "d4e69869-bfc6-4cb6-a1d1-3179a55a2d63",
+      "onError": "continueRegularOutput",
+      "notes": "Credential: Header Auth, name x-api-key, value = your Anthropic API key"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Formats the triaged SMS for the coordinator's Telegram (Telegram HTML). Runs once for each item.\nconst res = $json;\nconst sms = $('Build triage request').item.json;\nlet t;\ntry {\n  if (res.error || res.stop_reason === 'refusal') throw new Error('no result');\n  t = JSON.parse((res.content || []).find(b => b.type === 'text').text);\n} catch (e) {\n  t = { category: 'other', urgency: 'medium', place_mentioned: '', english_translation: '(Not translated. Please read the original.)' };\n}\n\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst HEAD = { high: '🚨 <b>URGENT: flood-line report</b>', medium: '🟠 <b>Check: flood-line report</b>', low: '🟢 <b>FYI: flood-line report</b>' };\nconst CATEGORY = {\n  need_help_now: 'Needs help now', water_inside_homes: 'Water inside homes', water_rising: 'Water rising',\n  moved_to_safety: 'Moved to safety', question: 'Question', false_alarm: 'False alarm', other: 'Other',\n};\n\nconst message =\n  `${HEAD[t.urgency] || HEAD.medium}\\n` +\n  `<i>${esc(CATEGORY[t.category] || t.category)}</i>\\n\\n` +\n  `<b>From:</b> ${esc(sms.from)}\\n` +\n  (t.place_mentioned ? `<b>Place:</b> ${esc(t.place_mentioned)}\\n` : '') +\n  `\\n<b>Original message</b>\\n${esc(sms.text)}\\n\\n` +\n  `<b>English</b>\\n${esc(t.english_translation)}` +\n  (t.urgency === 'high' ? '\\n\\n<b>Action:</b> call this number back and alert the local emergency team.' : '');\n\nreturn { json: { ...t, from: sms.from, coordinator_chat_id: sms.coordinator_chat_id, message } };\n",
+        "mode": "runOnceForEachItem"
+      },
+      "name": "Format for coordinator",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "47e4e4e2-68de-4761-8edf-9e7a9823d7b3"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.coordinator_chat_id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "name": "Notify coordinator",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        0
+      ],
+      "id": "f38b5a75-0fdc-4c5c-a097-464f4eb215ea",
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Incoming SMS": {
+      "main": [
+        [
+          {
+            "node": "Build triage request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build triage request": {
+      "main": [
+        [
+          {
+            "node": "Claude: triage reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: triage reply": {
+      "main": [
+        [
+          {
+            "node": "Format for coordinator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format for coordinator": {
+      "main": [
+        [
+          {
+            "node": "Notify coordinator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos"
+  },
+  "pinData": {}
+}

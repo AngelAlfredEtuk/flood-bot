@@ -1,0 +1,573 @@
+{
+  "name": "Flood alerts: daily check",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "name": "Every day 6am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c099f53d-de91-40fc-a619-bcef99f13c23"
+    },
+    {
+      "parameters": {},
+      "name": "Test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "accb2d1c-c438-43af-8c67-584140902cda"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== EDIT ME: settings for the whole workflow =====\nconst SETTINGS = {\n  coordinator_chat_id: 'YOUR_TELEGRAM_CHAT_ID', // who approves alerts\n  message_prefix: 'TEST: ', // keep until an official partner (SEMA/NEMA) signs off; set '' after\n};\n\n// Generated from communities.csv by build_workflows.py.\n// phones: comma-separated subscriber numbers (+234...). Use Africa's Talking sandbox numbers for testing.\n// demo_level: set 1 (WATCH), 2 (WARNING) or 3 (DANGER) to force an alert for a demo; null for real data.\nconst COMMUNITIES = [\n  {\n    \"community\": \"Lokoja\",\n    \"lga\": \"Lokoja\",\n    \"state\": \"Kogi\",\n    \"lat\": 7.75,\n    \"lon\": 6.74,\n    \"river\": \"Niger-Benue confluence\",\n    \"language\": \"Pidgin\",\n    \"landmark\": \"Ganaja junction riverside\",\n    \"safe_point\": \"Lokoja township stadium\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 20773.0,\n    \"warning_m3s\": 22908.0,\n    \"danger_m3s\": 28866.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Makurdi\",\n    \"lga\": \"Makurdi\",\n    \"state\": \"Benue\",\n    \"lat\": 7.78,\n    \"lon\": 8.39,\n    \"river\": \"Benue\",\n    \"language\": \"Hausa\",\n    \"landmark\": \"Wadata market riverside\",\n    \"safe_point\": \"Makurdi stadium\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 10852.0,\n    \"warning_m3s\": 12971.0,\n    \"danger_m3s\": 15202.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Ogbaru\",\n    \"lga\": \"Ogbaru\",\n    \"state\": \"Anambra\",\n    \"lat\": 5.9,\n    \"lon\": 6.7,\n    \"river\": \"Niger\",\n    \"language\": \"Igbo\",\n    \"landmark\": \"Atani waterfront\",\n    \"safe_point\": \"Ogbaru LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 21207.0,\n    \"warning_m3s\": 23280.0,\n    \"danger_m3s\": 28772.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Patani\",\n    \"lga\": \"Patani\",\n    \"state\": \"Delta\",\n    \"lat\": 5.08,\n    \"lon\": 6.19,\n    \"river\": \"Forcados/Niger Delta\",\n    \"language\": \"Pidgin\",\n    \"landmark\": \"Patani jetty\",\n    \"safe_point\": \"Patani town hall\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 21527.0,\n    \"warning_m3s\": 23495.0,\n    \"danger_m3s\": 28592.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Hadejia\",\n    \"lga\": \"Hadejia\",\n    \"state\": \"Jigawa\",\n    \"lat\": 12.4,\n    \"lon\": 9.94,\n    \"river\": \"Hadejia\",\n    \"language\": \"Hausa\",\n    \"landmark\": \"Hadejia bridge\",\n    \"safe_point\": \"Hadejia emirate council grounds\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 345.0,\n    \"warning_m3s\": 418.0,\n    \"danger_m3s\": 867.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Ajaokuta\",\n    \"lga\": \"Ajaokuta\",\n    \"state\": \"Kogi\",\n    \"lat\": 7.56,\n    \"lon\": 6.6,\n    \"river\": \"Niger\",\n    \"language\": \"Pidgin\",\n    \"landmark\": \"Ajaokuta riverside\",\n    \"safe_point\": \"Ajaokuta LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 20727.0,\n    \"warning_m3s\": 22960.0,\n    \"danger_m3s\": 28880.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Idah\",\n    \"lga\": \"Idah\",\n    \"state\": \"Kogi\",\n    \"lat\": 7.16,\n    \"lon\": 6.63,\n    \"river\": \"Niger\",\n    \"language\": \"Pidgin\",\n    \"landmark\": \"Idah waterfront\",\n    \"safe_point\": \"Idah LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 20847.0,\n    \"warning_m3s\": 22908.0,\n    \"danger_m3s\": 28909.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Ibaji\",\n    \"lga\": \"Ibaji\",\n    \"state\": \"Kogi\",\n    \"lat\": 7.18,\n    \"lon\": 6.63,\n    \"river\": \"Niger\",\n    \"language\": \"Pidgin\",\n    \"landmark\": \"Onyedega riverside\",\n    \"safe_point\": \"Ibaji LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 20847.0,\n    \"warning_m3s\": 22908.0,\n    \"danger_m3s\": 28909.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Agenebode\",\n    \"lga\": \"Etsako East\",\n    \"state\": \"Edo\",\n    \"lat\": 7.15,\n    \"lon\": 6.63,\n    \"river\": \"Niger\",\n    \"language\": \"Pidgin\",\n    \"landmark\": \"Agenebode waterfront\",\n    \"safe_point\": \"Etsako East LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 20847.0,\n    \"warning_m3s\": 22908.0,\n    \"danger_m3s\": 28909.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Agatu\",\n    \"lga\": \"Agatu\",\n    \"state\": \"Benue\",\n    \"lat\": 7.98,\n    \"lon\": 7.77,\n    \"river\": \"Benue\",\n    \"language\": \"Pidgin\",\n    \"landmark\": \"Agatu riverside\",\n    \"safe_point\": \"Agatu LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 11275.0,\n    \"warning_m3s\": 13582.0,\n    \"danger_m3s\": 15365.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Ibi\",\n    \"lga\": \"Ibi\",\n    \"state\": \"Taraba\",\n    \"lat\": 8.18,\n    \"lon\": 9.7,\n    \"river\": \"Benue\",\n    \"language\": \"Hausa\",\n    \"landmark\": \"Ibi waterfront\",\n    \"safe_point\": \"Ibi LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 6776.0,\n    \"warning_m3s\": 7602.0,\n    \"danger_m3s\": 11304.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Numan\",\n    \"lga\": \"Numan\",\n    \"state\": \"Adamawa\",\n    \"lat\": 9.52,\n    \"lon\": 11.88,\n    \"river\": \"Benue\",\n    \"language\": \"Hausa\",\n    \"landmark\": \"Numan riverside\",\n    \"safe_point\": \"Numan LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 2785.0,\n    \"warning_m3s\": 4897.0,\n    \"danger_m3s\": 7567.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Yola\",\n    \"lga\": \"Yola North\",\n    \"state\": \"Adamawa\",\n    \"lat\": 9.43,\n    \"lon\": 12.3,\n    \"river\": \"Benue\",\n    \"language\": \"Hausa\",\n    \"landmark\": \"Jimeta riverside\",\n    \"safe_point\": \"Yola North LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 2437.0,\n    \"warning_m3s\": 3082.0,\n    \"danger_m3s\": 3605.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Pategi\",\n    \"lga\": \"Pategi\",\n    \"state\": \"Kwara\",\n    \"lat\": 8.73,\n    \"lon\": 5.8,\n    \"river\": \"Niger\",\n    \"language\": \"Hausa\",\n    \"landmark\": \"Pategi riverside\",\n    \"safe_point\": \"Pategi LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 10764.0,\n    \"warning_m3s\": 12646.0,\n    \"danger_m3s\": 14354.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Mokwa riverine\",\n    \"lga\": \"Mokwa\",\n    \"state\": \"Niger\",\n    \"lat\": 9.03,\n    \"lon\": 5.17,\n    \"river\": \"Niger\",\n    \"language\": \"Hausa\",\n    \"landmark\": \"Riverside farming villages\",\n    \"safe_point\": \"Mokwa LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 9549.0,\n    \"warning_m3s\": 11640.0,\n    \"danger_m3s\": 13001.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Bagudo\",\n    \"lga\": \"Bagudo\",\n    \"state\": \"Kebbi\",\n    \"lat\": 11.46,\n    \"lon\": 3.95,\n    \"river\": \"Niger\",\n    \"language\": \"Hausa\",\n    \"landmark\": \"Bagudo riverside\",\n    \"safe_point\": \"Bagudo LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 7095.0,\n    \"warning_m3s\": 9440.0,\n    \"danger_m3s\": 9816.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Argungu\",\n    \"lga\": \"Argungu\",\n    \"state\": \"Kebbi\",\n    \"lat\": 12.69,\n    \"lon\": 4.37,\n    \"river\": \"Sokoto-Rima\",\n    \"language\": \"Hausa\",\n    \"landmark\": \"Argungu fishing grounds\",\n    \"safe_point\": \"Argungu emirate council grounds\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 240.0,\n    \"warning_m3s\": 374.0,\n    \"danger_m3s\": 1357.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Onitsha\",\n    \"lga\": \"Onitsha North\",\n    \"state\": \"Anambra\",\n    \"lat\": 6.0,\n    \"lon\": 6.68,\n    \"river\": \"Niger\",\n    \"language\": \"Igbo\",\n    \"landmark\": \"Onitsha waterfront\",\n    \"safe_point\": \"Onitsha North LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 21477.0,\n    \"warning_m3s\": 23495.0,\n    \"danger_m3s\": 29716.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Anambra West\",\n    \"lga\": \"Anambra West\",\n    \"state\": \"Anambra\",\n    \"lat\": 6.48,\n    \"lon\": 6.65,\n    \"river\": \"Niger/Anambra\",\n    \"language\": \"Igbo\",\n    \"landmark\": \"Nzam riverside\",\n    \"safe_point\": \"Anambra West LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 21037.0,\n    \"warning_m3s\": 22960.0,\n    \"danger_m3s\": 29375.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Ayamelum\",\n    \"lga\": \"Ayamelum\",\n    \"state\": \"Anambra\",\n    \"lat\": 6.38,\n    \"lon\": 6.83,\n    \"river\": \"Anambra\",\n    \"language\": \"Igbo\",\n    \"landmark\": \"Anaku riverside\",\n    \"safe_point\": \"Ayamelum LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 819.0,\n    \"warning_m3s\": 1174.0,\n    \"danger_m3s\": 1713.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Asaba\",\n    \"lga\": \"Oshimili South\",\n    \"state\": \"Delta\",\n    \"lat\": 6.05,\n    \"lon\": 6.68,\n    \"river\": \"Niger\",\n    \"language\": \"Igbo\",\n    \"landmark\": \"Cable Point riverside\",\n    \"safe_point\": \"Oshimili South LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 21477.0,\n    \"warning_m3s\": 23495.0,\n    \"danger_m3s\": 29716.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Aboh\",\n    \"lga\": \"Ndokwa East\",\n    \"state\": \"Delta\",\n    \"lat\": 5.4,\n    \"lon\": 6.43,\n    \"river\": \"Niger\",\n    \"language\": \"Pidgin\",\n    \"landmark\": \"Aboh waterfront\",\n    \"safe_point\": \"Ndokwa East LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 21477.0,\n    \"warning_m3s\": 23495.0,\n    \"danger_m3s\": 29579.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Ndoni\",\n    \"lga\": \"Ogba/Egbema/Ndoni\",\n    \"state\": \"Rivers\",\n    \"lat\": 5.4,\n    \"lon\": 6.45,\n    \"river\": \"Niger\",\n    \"language\": \"Pidgin\",\n    \"landmark\": \"Ndoni waterfront\",\n    \"safe_point\": \"ONELGA secretariat Omoku\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 21477.0,\n    \"warning_m3s\": 23495.0,\n    \"danger_m3s\": 29579.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Ahoada West\",\n    \"lga\": \"Ahoada West\",\n    \"state\": \"Rivers\",\n    \"lat\": 5.24,\n    \"lon\": 6.34,\n    \"river\": \"Orashi\",\n    \"language\": \"Pidgin\",\n    \"landmark\": \"Joinkrama riverside\",\n    \"safe_point\": \"Ahoada West LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 21626.0,\n    \"warning_m3s\": 23767.0,\n    \"danger_m3s\": 29579.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Sagbama\",\n    \"lga\": \"Sagbama\",\n    \"state\": \"Bayelsa\",\n    \"lat\": 5.01,\n    \"lon\": 6.2,\n    \"river\": \"Forcados/Niger Delta\",\n    \"language\": \"Pidgin\",\n    \"landmark\": \"Sagbama jetty\",\n    \"safe_point\": \"Sagbama LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 21626.0,\n    \"warning_m3s\": 23822.0,\n    \"danger_m3s\": 29308.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Yenagoa\",\n    \"lga\": \"Yenagoa\",\n    \"state\": \"Bayelsa\",\n    \"lat\": 4.88,\n    \"lon\": 6.12,\n    \"river\": \"Epie/Nun\",\n    \"language\": \"Pidgin\",\n    \"landmark\": \"Swali market waterfront\",\n    \"safe_point\": \"Yenagoa LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 21626.0,\n    \"warning_m3s\": 23877.0,\n    \"danger_m3s\": 29308.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Abeokuta\",\n    \"lga\": \"Abeokuta North\",\n    \"state\": \"Ogun\",\n    \"lat\": 7.3,\n    \"lon\": 3.3,\n    \"river\": \"Ogun\",\n    \"language\": \"Yoruba\",\n    \"landmark\": \"Lafenwa riverside\",\n    \"safe_point\": \"Abeokuta North LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 131.0,\n    \"warning_m3s\": 434.0,\n    \"danger_m3s\": 577.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  },\n  {\n    \"community\": \"Isheri-Olofin\",\n    \"lga\": \"Ifo\",\n    \"state\": \"Ogun\",\n    \"lat\": 6.5,\n    \"lon\": 3.37,\n    \"river\": \"Ogun\",\n    \"language\": \"Yoruba\",\n    \"landmark\": \"Isheri riverside estates\",\n    \"safe_point\": \"Ifo LGA secretariat\",\n    \"leader_name\": \"Ward focal person\",\n    \"leader_telegram_chat_id\": \"\",\n    \"watch_m3s\": 2684.0,\n    \"warning_m3s\": 3089.0,\n    \"danger_m3s\": 4731.0,\n    \"phones\": \"+2348031234567\",\n    \"demo_level\": null\n  }\n];\n\nreturn COMMUNITIES.map(c => ({ json: { ...c, ...SETTINGS } }));\n"
+      },
+      "name": "Communities",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        100
+      ],
+      "id": "3da4981c-4c23-40f7-8325-481d10444642"
+    },
+    {
+      "parameters": {
+        "url": "=https://flood-api.open-meteo.com/v1/flood?latitude={{ $json.lat }}&longitude={{ $json.lon }}&daily=river_discharge,river_discharge_max&forecast_days=8",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "name": "River forecast",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "id": "8a58e4df-da4b-42da-bc9e-0f1d7157e715"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.open-meteo.com/v1/forecast?latitude={{ $('Communities').item.json.lat }}&longitude={{ $('Communities').item.json.lon }}&daily=precipitation_sum&forecast_days=3&timezone=Africa%2FLagos",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "name": "Rain forecast",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        100
+      ],
+      "id": "90b95b94-f575-483c-ac9d-33616b86a9db"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Decides each community's alert level with fixed rules. Claude never decides the level;\n// it only writes the message. Runs once for all items.\nconst communities = $('Communities').all();\nconst rivers = $('River forecast').all();\nconst rains = $input.all();\nconst state = $getWorkflowStaticData('global'); // remembers the last level sent (active workflows only)\nstate.sent = state.sent || {};\n\nconst NAMES = ['NORMAL', 'WATCH', 'WARNING', 'DANGER'];\nconst today = new Date().toISOString().slice(0, 10);\nconst daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);\n\nconst SYSTEM = \"You write flood early-warning messages for riverside communities in Nigeria. Studies of Nigerian flood seasons show that many people receive warnings but do not act on them, because the warnings are vague, cover whole states, and come from distant sources. Your job is to make each message specific, local and actionable.\\n\\nA rules engine has already decided the facts you receive. Never change the level, dates or numbers, and never add facts that were not given: no death tolls, no water heights, no dam names, no agency names.\\n\\nEvery message must say:\\n1. The level, in plain words.\\n2. The place, using the landmark.\\n3. When: use the date or \\\"in N days\\\".\\n4. One or two concrete things people can do now, matched to the level.\\n5. Where to go: the safe point.\\n6. Who it is from: the sender.\\n\\nWhat to do at each level:\\n- WATCH (prepare): keep documents and phones in waterproof bags, know the way to the safe point, keep children away from the river.\\n- WARNING (act): move food stocks and valuables up high, move elderly, sick and pregnant people and children to relatives or the safe point, do not cross flooded roads.\\n- DANGER (leave now): go to the safe point, switch off electricity at the mains, do not walk or drive through moving water.\\n- alert_type \\\"all_clear\\\": the river is falling, so return carefully, watch for damaged buildings, and boil drinking water.\\n- alert_type \\\"downgrade\\\" or \\\"reminder\\\": say clearly what changed since the last message.\\n- reason \\\"heavy_rain\\\": talk about flash flooding and blocked drains, not the river.\\n\\nFields to write:\\n- sms_local: in the language given (Nigerian Pidgin, Hausa, Igbo or Yoruba), the way people in the area actually speak, with short everyday words and no word-for-word translation of English phrases. At most 300 characters.\\n- sms_english: the English version, at most 300 characters.\\n- leader_brief: for the community leader, who will pass the message on in person or through a town crier. 3 to 5 short English sentences with the facts and the actions, plus a reminder to check on vulnerable households.\\n- voice_script_local: a 20 to 30 second script in the local language for a voice call or town crier. Say the main action twice.\\n\\nBe calm, direct and specific. Do not cause panic. No emojis.\";\nconst SCHEMA = {\n  type: 'object',\n  properties: {\n    sms_local: { type: 'string' },\n    sms_english: { type: 'string' },\n    leader_brief: { type: 'string' },\n    voice_script_local: { type: 'string' },\n  },\n  required: ['sms_local', 'sms_english', 'leader_brief', 'voice_script_local'],\n  additionalProperties: false,\n};\n\nconst out = [];\nfor (let i = 0; i < communities.length; i++) {\n  const c = communities[i].json;\n  const d = rivers[i].json.daily;\n  const r = rains[i].json.daily;\n\n  // River: next 8 days (today + 7) of forecast flow vs the community's calibrated thresholds\n  const q = d.river_discharge.slice(0, 8).map(v => v ?? 0);\n  const qMax = (d.river_discharge_max || d.river_discharge).slice(0, 8).map(v => v ?? 0);\n  const levelOf = v => (v >= c.danger_m3s ? 3 : v >= c.warning_m3s ? 2 : v >= c.watch_m3s ? 1 : 0);\n  const riverLevel = Math.max(...q.map(levelOf));\n  const worstCaseLevel = Math.max(...qMax.map(levelOf));\n  const firstIdx = riverLevel > 0 ? q.findIndex(v => levelOf(v) === riverLevel) : -1;\n\n  // Rain: flash-flood trigger for the next 3 days (mm per day)\n  const rainMax = Math.max(0, ...r.precipitation_sum.map(v => v ?? 0));\n  const rainLevel = rainMax >= 80 ? 2 : rainMax >= 50 ? 1 : 0;\n\n  let level = Math.max(riverLevel, rainLevel);\n  if (c.demo_level) level = Number(c.demo_level);\n\n  // Only message people when something changes, to avoid alert fatigue\n  const prev = state.sent[c.community] || { level: 0, at: null };\n  let alertType = null;\n  if (level > prev.level) alertType = prev.level === 0 ? 'new' : 'escalation';\n  else if (level < prev.level && level >= 1) alertType = 'downgrade';\n  else if (level === 0 && prev.level >= 2) alertType = 'all_clear';\n  else if (level === 3 && prev.at && daysBetween(prev.at, today) >= 2) alertType = 'reminder';\n  if (c.demo_level && !alertType) alertType = 'new';\n\n  if (!alertType) {\n    if (level !== prev.level) state.sent[c.community] = { level, at: prev.at }; // silent change, e.g. WATCH -> NORMAL\n    continue;\n  }\n\n  const trend = q[7] > q[0] * 1.05 ? 'rising' : q[7] < q[0] * 0.95 ? 'falling' : 'steady';\n  const facts = {\n    alert_type: alertType,\n    level: NAMES[level],\n    community: c.community,\n    lga: c.lga,\n    state: c.state,\n    river: c.river,\n    language: c.language,\n    landmark: c.landmark,\n    safe_point: c.safe_point,\n    sender: c.leader_name,\n    reason: rainLevel > riverLevel ? 'heavy_rain' : 'river_rising',\n    river_trend_next_7_days: trend,\n    expected_from: firstIdx >= 0 ? d.time[firstIdx] : today,\n    days_until: firstIdx >= 0 ? firstIdx : 0,\n    worst_case_level: NAMES[Math.max(level, worstCaseLevel)],\n    heaviest_rain_next_3_days_mm: Math.round(rainMax),\n  };\n\n  out.push({\n    json: {\n      ...facts,\n      level_num: level,\n      is_demo: Boolean(c.demo_level),\n      phones: c.phones,\n      leader_telegram_chat_id: c.leader_telegram_chat_id,\n      coordinator_chat_id: c.coordinator_chat_id,\n      message_prefix: c.message_prefix,\n      claude_request: {\n        model: 'claude-opus-5-5',\n        max_tokens: 4000,\n        output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },\n        fallbacks: 'default',\n        system: SYSTEM,\n        messages: [{ role: 'user', content: 'Write the alert for these facts:\\n' + JSON.stringify(facts, null, 2) }],\n      },\n    },\n  });\n}\nreturn out;\n"
+      },
+      "name": "Compute risk level",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        100
+      ],
+      "id": "04adaf8b-6268-4e03-8086-8b32d58a0c14"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2026-10-21"
+            },
+            {
+              "name": "anthropic-beta",
+              "value": "server-side-fallback-2026-07-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.claude_request) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "name": "Claude: write alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        100
+      ],
+      "id": "d77aa53f-6fa1-4a2e-934c-8aa0a436e3f0",
+      "onError": "continueRegularOutput",
+      "notes": "Credential: Header Auth, name x-api-key, value = your Anthropic API key"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Reads Claude's JSON. If anything goes wrong (API error, refusal, bad JSON) it falls back\n// to a fixed English template, so an alert is never lost. Runs once for each item.\nconst res = $json;\nconst facts = $('Compute risk level').item.json;\nlet alert;\nlet writer = 'claude';\n\ntry {\n  if (res.error) throw new Error('API error');\n  if (res.stop_reason === 'refusal') throw new Error('refusal');\n  const textBlock = (res.content || []).find(b => b.type === 'text');\n  alert = JSON.parse(textBlock.text);\n} catch (e) {\n  writer = 'template';\n  const when = facts.days_until > 0 ? `in about ${facts.days_until} days (${facts.expected_from})` : 'now';\n  const action = {\n    WATCH: 'Prepare: keep documents dry and know the way to',\n    WARNING: 'Move children, elderly people and valuables to safety at',\n    DANGER: 'Leave now for',\n    NORMAL: 'The river is falling. Return carefully from',\n  }[facts.level];\n  const msg = `FLOOD ${facts.level} for ${facts.community} (${facts.landmark}) ${when}. ${action} ${facts.safe_point}. From ${facts.sender}`;\n  alert = { sms_local: msg, sms_english: msg, leader_brief: msg, voice_script_local: msg };\n}\n\nconst clip = s => String(s || '').slice(0, 300);\nconst prefix = facts.message_prefix || '';\nconst local = prefix + clip(alert.sms_local);\nconst english = prefix + clip(alert.sms_english);\nconst { claude_request, ...rest } = facts;\n\nreturn {\n  json: {\n    ...rest,\n    sms_local: local,\n    sms_english: english,\n    sms_text: writer === 'template' ? english : local + '\\n' + english,\n    leader_brief: alert.leader_brief,\n    voice_script_local: alert.voice_script_local,\n    writer,\n  },\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "name": "Parse Claude output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        100
+      ],
+      "id": "ffdea08e-7c7d-41f3-a25f-fd4d11344ef1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Groups every drafted alert by state and splits them into Telegram-sized messages,\n// so the coordinator sees ALL drafts before approving. Formatted with Telegram HTML.\n// Runs once for all items. Output: one item per Telegram message, in reading order.\nconst LIMIT = 3500; // Telegram allows 4096 characters per message; keep a margin\nconst ORDER = { DANGER: 0, WARNING: 1, WATCH: 2, NORMAL: 3 };\nconst ICON = { DANGER: '🔴', WARNING: '🟠', WATCH: '🟡', NORMAL: '🟢' };\nconst LABEL = { DANGER: 'DANGER', WARNING: 'WARNING', WATCH: 'WATCH', NORMAL: 'ALL CLEAR' };\nconst TYPE = { new: 'New alert', escalation: 'Raised level', downgrade: 'Lowered level', all_clear: 'All clear', reminder: 'Reminder' };\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst day = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });\nconst noPrefix = (s, p) => (p && s.startsWith(p) ? s.slice(p.length) : s);\n\nconst alerts = $input.all().map(i => i.json);\nconst chatId = alerts[0].coordinator_chat_id;\nconst isTest = Boolean(alerts[0].message_prefix);\n\n// Group by state, most serious states first\nconst byState = {};\nfor (const a of alerts) (byState[a.state] = byState[a.state] || []).push(a);\nconst states = Object.keys(byState).sort((x, y) =>\n  Math.min(...byState[x].map(a => ORDER[a.level])) - Math.min(...byState[y].map(a => ORDER[a.level])) ||\n  x.localeCompare(y)\n);\n\n// One block per alert; a state heading before the first alert of each state\nconst blocks = [];\nlet n = 0;\nfor (const s of states) {\n  const list = byState[s].sort((a, b) => ORDER[a.level] - ORDER[b.level]);\n  list.forEach((a, k) => {\n    n += 1;\n    const p = a.message_prefix;\n    const meta = [TYPE[a.alert_type] || a.alert_type, a.days_until ? `expected ${day(a.expected_from)}` : 'from today'];\n    if (a.writer === 'template') meta.push('fallback template, Claude did not write this');\n    blocks.push(\n      (k === 0 ? `<b>━━━━━  ${esc(s.toUpperCase())} STATE  ━━━━━</b>\\n\\n` : '') +\n      `${ICON[a.level]} <b>${n}. ${esc(a.community)}: ${LABEL[a.level]}</b>\\n` +\n      `<i>${esc(meta.join(' · '))}</i>\\n\\n` +\n      (a.writer === 'template' ? '' : `<b>${esc(a.language)}</b>\\n${esc(noPrefix(a.sms_local, p))}\\n\\n`) +\n      `<b>English</b>\\n${esc(noPrefix(a.sms_english, p))}`\n    );\n  });\n}\n\n// Pack blocks into messages without splitting an alert across two messages\nconst chunks = [];\nlet current = '';\nfor (const b of blocks) {\n  if (current && current.length + b.length + 4 > LIMIT) {\n    chunks.push(current);\n    current = '';\n  }\n  current += (current ? '\\n\\n\\n' : '') + b;\n}\nif (current) chunks.push(current);\n\nreturn chunks.map((text, i) => ({\n  json: {\n    coordinator_chat_id: chatId,\n    text:\n      `<b>FLOOD ALERT DRAFTS</b>  (part ${i + 1} of ${chunks.length})\\n` +\n      (isTest ? '<i>Test mode: every SMS will start with \"TEST:\"</i>\\n' : '') +\n      `\\n${text}`,\n  },\n}));\n"
+      },
+      "name": "Build draft messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        100
+      ],
+      "id": "e8bb8ecc-de05-44e3-8e6d-9ac0b6b5760a"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.coordinator_chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "name": "Send drafts to coordinator",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1920,
+        100
+      ],
+      "id": "f6a489ca-029f-4792-845a-11df80494343",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// After all draft messages are sent, builds ONE approval request with counts (Telegram HTML).\n// The buttons themselves are added by the \"Ask coordinator to approve\" node. Runs once for all items.\nconst alerts = $('Parse Claude output').all().map(i => i.json);\nconst parts = $('Build draft messages').all().length;\nconst count = lvl => alerts.filter(a => a.level === lvl).length;\nconst states = [...new Set(alerts.map(a => a.state))];\nconst ICON = { DANGER: '🔴', WARNING: '🟠', WATCH: '🟡', NORMAL: '🟢' };\nconst LABEL = { DANGER: 'Danger', WARNING: 'Warning', WATCH: 'Watch', NORMAL: 'All clear' };\n\nconst levelLines = ['DANGER', 'WARNING', 'WATCH', 'NORMAL']\n  .filter(l => count(l))\n  .map(l => `${ICON[l]} ${LABEL[l]}: <b>${count(l)}</b>`)\n  .join('\\n');\n\nreturn [{\n  json: {\n    coordinator_chat_id: alerts[0].coordinator_chat_id,\n    summary:\n      `<b>APPROVAL NEEDED</b>\\n\\n` +\n      `<b>${alerts.length}</b> flood alert${alerts.length > 1 ? 's' : ''} in <b>${states.length}</b> state${states.length > 1 ? 's' : ''}:\\n` +\n      `${levelLines}\\n\\n` +\n      `Please read the ${parts > 1 ? `${parts} draft messages` : 'draft message'} above and check the local-language text, then choose below.\\n\\n` +\n      `<i>If no one answers within 2 hours, only Danger alerts are sent.</i>`,\n    danger_count: count('DANGER'),\n  },\n}];\n"
+      },
+      "name": "Build approval request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        100
+      ],
+      "id": "99c36411-f5e9-41d2-bd37-1591e559e7ef"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.coordinator_chat_id }}",
+        "text": "={{ $json.summary }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        },
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Approve all",
+                    "additionalFields": {
+                      "url": "={{ $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') + 'decision=approve' }}"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🔴 Send Danger only",
+                    "additionalFields": {
+                      "url": "={{ $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') + 'decision=danger_only' }}"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "❌ Reject all",
+                    "additionalFields": {
+                      "url": "={{ $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') + 'decision=reject' }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "name": "Ask coordinator to approve",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2400,
+        100
+      ],
+      "id": "1dd31189-a916-451f-9f26-0a8a01c283c7",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 2,
+        "resumeUnit": "hours",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Wait for approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        100
+      ],
+      "id": "8788d21f-2547-487d-9a52-85068d60c26f",
+      "webhookId": "188100fc-b125-45cb-8d01-bb6c8ee7c0a4"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds the web page the coordinator sees after tapping a button in Telegram.\n// Passes the item through unchanged (plus page_html) so \"Select approved alerts\" still reads the decision.\n// Runs once for all items.\nconst item = $input.first().json;\nconst decision = (item.query && item.query.decision) || 'timeout';\nconst alerts = $('Parse Claude output').all().map(i => i.json);\nconst count = lvl => alerts.filter(a => a.level === lvl).length;\nconst danger = count('DANGER');\nconst total = alerts.length;\nconst plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;\n\nconst VIEW = {\n  approve: {\n    icon: '✓', color: '#15803d', bg: '#dcfce7', title: 'Alerts approved',\n    text: `${plural(total, 'alert')} will now go out by SMS, and community leaders will get their briefs in Telegram.`,\n  },\n  danger_only: {\n    icon: '!', color: '#b91c1c', bg: '#fee2e2', title: 'Danger alerts approved',\n    text: danger\n      ? `${plural(danger, 'Danger alert')} will now go out. The other ${plural(total - danger, 'alert')} will not be sent.`\n      : 'There were no Danger alerts in this batch, so nothing will be sent.',\n  },\n  reject: {\n    icon: '✕', color: '#475569', bg: '#e2e8f0', title: 'All alerts rejected',\n    text: `None of the ${plural(total, 'alert')} will be sent. Tomorrow's check will run as normal.`,\n  },\n};\nconst v = VIEW[decision] || VIEW.reject;\nconst time = new Date().toLocaleString('en-GB', { timeZone: 'Africa/Lagos', dateStyle: 'medium', timeStyle: 'short' });\nconst rows = ['DANGER', 'WARNING', 'WATCH']\n  .filter(l => count(l))\n  .map(l => `<div class=\"row\"><span>${{ DANGER: '🔴 Danger', WARNING: '🟠 Warning', WATCH: '🟡 Watch' }[l]}</span><b>${count(l)}</b></div>`)\n  .join('');\n\nconst page_html = `<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>${v.title} · Community flood alerts</title>\n<style>\n  *{box-sizing:border-box}\n  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;\n       font-family:-apple-system,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;background:#f1f5f9;color:#0f172a;padding:20px}\n  .card{background:#fff;max-width:440px;width:100%;border-radius:16px;box-shadow:0 10px 30px rgba(15,23,42,.08);overflow:hidden}\n  .top{padding:32px 28px 8px;text-align:center}\n  .badge{width:64px;height:64px;border-radius:50%;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;\n         font-size:30px;font-weight:700;background:${v.bg};color:${v.color}}\n  h1{font-size:22px;margin:0 0 10px}\n  p{margin:0;line-height:1.55;color:#334155}\n  .stats{margin:22px 28px 0;border:1px solid #e2e8f0;border-radius:12px;padding:6px 16px}\n  .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:15px}\n  .row:last-child{border-bottom:0}\n  .foot{padding:20px 28px 26px;text-align:center;font-size:13px;color:#64748b}\n  .brand{background:#0f172a;color:#e2e8f0;font-size:13px;padding:12px 28px;letter-spacing:.3px}\n</style></head>\n<body><div class=\"card\">\n  <div class=\"brand\">🌊 Community flood alerts · Coordinator</div>\n  <div class=\"top\">\n    <div class=\"badge\">${v.icon}</div>\n    <h1>${v.title}</h1>\n    <p>${v.text}</p>\n  </div>\n  ${rows ? `<div class=\"stats\">${rows}<div class=\"row\"><span>Total in this batch</span><b>${total}</b></div></div>` : ''}\n  <div class=\"foot\">Recorded ${time} (Lagos time).<br>You can close this page and return to Telegram.</div>\n</div></body></html>`;\n\nreturn [{ json: { ...item, page_html } }];\n"
+      },
+      "name": "Build confirmation page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2760,
+        100
+      ],
+      "id": "75514fb7-cc2a-4ebb-a841-b9f6e73310f5"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.page_html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "name": "Show confirmation page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2880,
+        100
+      ],
+      "id": "0f156886-3ba9-47c0-935e-1f77bdd80687"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Applies the coordinator's decision:\n//   approve     = send every alert\n//   danger_only = send DANGER alerts only\n//   reject      = send nothing\n//   no answer within the wait limit = DANGER alerts only\n// Runs once for all items.\nconst decision = ($json.query && $json.query.decision) || 'timeout';\nconst alerts = $('Parse Claude output').all().map(i => i.json);\n\nconst chosen =\n  decision === 'approve' ? alerts :\n  decision === 'danger_only' || decision === 'timeout' ? alerts.filter(a => a.level === 'DANGER') :\n  [];\n\n// Remember what was sent so tomorrow's run only messages people when something changes\nconst state = $getWorkflowStaticData('global');\nstate.sent = state.sent || {};\nconst today = new Date().toISOString().slice(0, 10);\nfor (const a of chosen) {\n  if (!a.is_demo) state.sent[a.community] = { level: a.level_num, at: today };\n}\n\n// Formatted Telegram message (HTML) for the community leader\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst ICON = { DANGER: '🔴', WARNING: '🟠', WATCH: '🟡', NORMAL: '🟢' };\nconst LABEL = { DANGER: 'DANGER', WARNING: 'WARNING', WATCH: 'WATCH', NORMAL: 'ALL CLEAR' };\nconst leaderMessage = a =>\n  (a.message_prefix ? '<i>Test message</i>\\n\\n' : '') +\n  `${ICON[a.level]} <b>FLOOD ${LABEL[a.level]}: ${esc(a.community.toUpperCase())}</b>\\n` +\n  `<i>Brief for ${esc(a.sender)}</i>\\n\\n` +\n  `${esc(a.leader_brief)}\\n\\n` +\n  `<b>Town-crier script (${esc(a.language)})</b>\\n${esc(a.voice_script_local)}\\n\\n` +\n  `<b>Please ask residents</b> to reply to the SMS with what they see: water rising, moved to safety, or need help.`;\n\nreturn chosen.map(a => ({ json: { ...a, decision, leader_message_html: leaderMessage(a) } }));\n"
+      },
+      "name": "Select approved alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3000,
+        100
+      ],
+      "id": "f985c316-0281-45f6-807d-b983619c3666"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sandbox.africastalking.com/version1/messaging",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "username",
+              "value": "sandbox"
+            },
+            {
+              "name": "to",
+              "value": "={{ $json.phones }}"
+            },
+            {
+              "name": "message",
+              "value": "={{ $json.sms_text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Send SMS (Africa's Talking)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3240,
+        0
+      ],
+      "id": "1ad9374e-28d0-4151-8b85-f45bbe72d4f0",
+      "onError": "continueRegularOutput",
+      "notes": "Credential: Header Auth, name apiKey, value = your Africa's Talking sandbox API key"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.leader_telegram_chat_id || $json.coordinator_chat_id }}",
+        "text": "={{ $json.leader_message_html }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "name": "Brief community leader",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3240,
+        200
+      ],
+      "id": "93eb4ed6-1922-489c-b03c-93e371587ccd",
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Every day 6am": {
+      "main": [
+        [
+          {
+            "node": "Communities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test run": {
+      "main": [
+        [
+          {
+            "node": "Communities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Communities": {
+      "main": [
+        [
+          {
+            "node": "River forecast",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "River forecast": {
+      "main": [
+        [
+          {
+            "node": "Rain forecast",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rain forecast": {
+      "main": [
+        [
+          {
+            "node": "Compute risk level",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute risk level": {
+      "main": [
+        [
+          {
+            "node": "Claude: write alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: write alert": {
+      "main": [
+        [
+          {
+            "node": "Parse Claude output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Claude output": {
+      "main": [
+        [
+          {
+            "node": "Build draft messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build draft messages": {
+      "main": [
+        [
+          {
+            "node": "Send drafts to coordinator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send drafts to coordinator": {
+      "main": [
+        [
+          {
+            "node": "Build approval request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build approval request": {
+      "main": [
+        [
+          {
+            "node": "Ask coordinator to approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask coordinator to approve": {
+      "main": [
+        [
+          {
+            "node": "Wait for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for approval": {
+      "main": [
+        [
+          {
+            "node": "Build confirmation page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build confirmation page": {
+      "main": [
+        [
+          {
+            "node": "Show confirmation page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Show confirmation page": {
+      "main": [
+        [
+          {
+            "node": "Select approved alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select approved alerts": {
+      "main": [
+        [
+          {
+            "node": "Send SMS (Africa's Talking)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Brief community leader",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos"
+  },
+  "pinData": {}
+}
